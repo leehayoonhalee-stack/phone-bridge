@@ -10,6 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="폰 브릿지">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://www.googleapis.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -160,6 +163,21 @@ body.sel .fr[data-sel]{padding-left:40px}
 body.sel .msg[data-sel]:not(.me){padding-left:34px}
 body.sel .msg[data-sel]:not(.me)::after{top:50%;margin-top:-11px;left:2px}
 body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
+.qt{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-top:1px;line-height:1.3}
+.qb{width:44px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;flex:none}
+.qb i{display:block;height:100%;width:0;background:var(--accent)}
+.qt.hi .qb i{background:var(--danger)}
+.rooms{max-width:720px;margin:6px auto 0;display:flex;align-items:center;gap:4px}
+.rlist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px 0}
+.room{border:1px solid var(--line);background:var(--card);border-radius:999px;height:30px;padding:0 12px;font-size:13.5px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--ink)}
+.room.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.room .ub{min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
+.room.add-r{width:30px;padding:0;justify-content:center;color:var(--muted)}
+.rooms .ib{width:34px;height:34px}
+.getall{margin-top:2px}
+.qsw{display:flex;gap:6px;align-items:center;padding:2px 0 6px;flex-wrap:wrap}
+.qsw button{border:1px solid var(--line);background:var(--card);border-radius:999px;height:28px;padding:0 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.qsw button.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:80;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -184,17 +202,19 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
 </svg>
 <div class="top">
   <div class="bar">
     <div class="logo"><svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg></div>
-    <div class="ttl"><h1>폰 브릿지</h1><div class="st"><span class="dot off" id="dot"></span><span id="stat">연결 중…</span></div></div>
+    <div class="ttl"><h1>폰 브릿지</h1><div class="st"><span class="dot off" id="dot"></span><span id="stat">연결 중…</span></div><div class="qt" id="quota" hidden><span class="qb"><i id="quotaBar"></i></span><span id="quotaTx"></span></div></div>
     <div class="sp"></div>
     <button class="tb" id="selBtn" title="여러 개 골라서 복사·저장·삭제">선택</button>
     <a class="ib" id="folderBtn" href="#" title="드라이브 폴더 열기" aria-label="드라이브 폴더 열기" hidden><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg></a>
     <button class="ib" id="connectBtn" title="다른 기기에서 열기" aria-label="다른 기기에서 열기"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg></button>
   </div>
+  <div class="rooms"><div class="rlist" id="rlist"></div><button class="ib" id="roomMenu" title="방 메뉴" aria-label="방 메뉴"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button></div>
   <div class="chips" id="chips">
     <button class="chip on" data-f="all">대화</button>
     <button class="chip" data-f="image">사진</button>
@@ -209,6 +229,7 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
 
 <div class="comp">
   <div class="cin">
+    <div class="qsw" id="qsw" hidden><button data-q="0">원본</button><button data-q="1">빠르게(사진 용량 줄이기)</button></div>
     <div class="tray" id="tray" hidden></div>
     <div class="crow">
       <label class="add" title="사진·동영상 고르기" aria-label="사진·동영상 고르기"><svg class="ico l" aria-hidden="true"><use href="#i-image"/></svg><input type="file" id="pickImg" accept="image/*,video/*" multiple hidden></label>
@@ -220,7 +241,7 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
       <span class="n" id="selN"></span>
       <button class="btn" id="selAll" title="전체 선택">전체</button>
       <button class="btn" id="selCopy" title="글 복사" aria-label="글 복사"><svg class="ico s" aria-hidden="true"><use href="#i-copy"/></svg><span class="lb">글 복사</span></button>
-      <button class="btn" id="selSave" title="저장" aria-label="저장"><svg class="ico s" aria-hidden="true"><use href="#i-download"/></svg><span class="lb">저장</span></button>
+      <button class="btn" id="selSave" title="선택 받기" aria-label="선택 받기"><svg class="ico s" aria-hidden="true"><use href="#i-download"/></svg><span class="lb">선택 받기</span></button>
       <button class="btn red" id="selDel" title="삭제" aria-label="삭제"><svg class="ico s" aria-hidden="true"><use href="#i-trash"/></svg><span class="lb">삭제</span></button>
     </div>
   </div>
@@ -232,7 +253,7 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
   <div class="sheet">
     <h2 id="shareT"></h2>
     <div class="hint">저장하기를 누른 뒤 사진은 '이미지 저장', 파일은 '파일에 저장'을 고르세요.</div>
-    <div class="rowb"><button class="btn" id="shareNo">닫기</button><button class="btn pri" id="shareGo"><svg class="ico s" aria-hidden="true"><use href="#i-download"/></svg>저장하기</button></div>
+    <div class="rowb"><button class="btn" id="shareNo">닫기</button><button class="btn" id="shareZip" hidden>ZIP으로 받기</button><button class="btn pri" id="shareGo"><svg class="ico s" aria-hidden="true"><use href="#i-download"/></svg>저장하기</button></div>
   </div>
 </div>
 <div class="modal" id="connectModal">
@@ -258,7 +279,6 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <div id="keyGate" hidden style="position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:24px">
   <form id="keyForm" style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:380px;width:100%">
     <div style="font-size:34px">🔑</div>
@@ -271,9 +291,13 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
 <script>
 (() => {
   const API = 'https://script.google.com/macros/s/AKfycbyw6hscCtUXk3II1TZ9SAcS0yh7a6nBcVADEcPxPFYH_QcPPwZvQgdpmTsCk_2mPdf-/exec';
-  const LS = 'pb_key', q = new URLSearchParams(location.search);
+  const LS = 'pb_key', SK = 'pb_sess', LK = 'pb_list', q = new URLSearchParams(location.search);
   const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
-  const put = k => { try { k ? localStorage.setItem(LS, k) : localStorage.removeItem(LS); } catch (e) {} };
+  // 열쇠가 바뀌거나 거절되면 저장해 둔 세션·목록도 버림
+  const put = k => { try { if (k !== localStorage.getItem(LS)) [SK, LK, 'pb_quota', 'pb_room', 'pb_seen'].forEach(n => localStorage.removeItem(n)); k ? localStorage.setItem(LS, k) : localStorage.removeItem(LS); } catch (e) {} };
+  // 열쇠 자체 대신 짧은 지문(FNV-1a)만 같이 저장해서 다른 열쇠가 재사용하지 못하게 함
+  const kh = k => { let h = 0x811c9dc5; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36) + '.' + k.length; };
+  const appUrl = () => location.origin + location.pathname + '?k=' + encodeURIComponent(key);
   let key = q.get('k') || get();
   if (q.get('k')) put(key);
   const ask = msg => new Promise(res => {
@@ -293,11 +317,22 @@ body.sel .fr[data-sel]::after{top:50%;margin-top:-11px;left:10px}
       try { j = await (await fetch(API + '?api=1&k=' + encodeURIComponent(key))).json(); }
       catch (e) { throw new Error('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'); }
       if (j && j.error === 'key') { put(null); key = await ask('열쇠가 맞지 않아요. 새 QR로 다시 열어 주세요.'); continue; }
-      j.appUrl = location.origin + location.pathname + '?k=' + encodeURIComponent(key);
+      if (j && j.token && j.folderId) try { localStorage.setItem(SK, JSON.stringify({ k: kh(key), at: Date.now(), data: j })); } catch (e) {}
+      j.appUrl = appUrl();
       return j;
     }
   }
   const fns = { getSession };
+  window.pbSess = {
+    id: () => key ? kh(key) : null,
+    read() {
+      try {
+        const c = key && JSON.parse(localStorage.getItem(SK));
+        if (c && c.k === kh(key) && c.data && c.data.token) return { at: +c.at || 0, data: Object.assign({}, c.data, { appUrl: appUrl() }) };
+      } catch (e) {}
+      return null;
+    }
+  };
   window.google = { script: {
     run: { withSuccessHandler: s => ({ withFailureHandler: f => new Proxy({}, { get: (_, n) => (...a) => fns[n](...a).then(s, f) }) }) },
     url: { getLocation: cb => cb({ parameter: Object.fromEntries(q) }) }
@@ -326,19 +361,28 @@ const run = (fn, ...a) => new Promise((res, rej) =>
   google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const ic = (n, c = '') => `<svg class="ico ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
-let S = null, sAt = 0, items = [], sig = null, filter = 'all', blobs = {}, fcache = {}, pend = [], tray = [], first = true;
+let S = null, sAt = 0, all = [], items = [], sig = null, filter = 'all', blobs = {}, fcache = {}, pend = [], tray = [], first = true, live = false;
 
+const S_TTL = 40 * 60e3, S_SOON = 30 * 60e3;
+let sP = null; // 진행 중인 세션 요청(동시에 여러 번 부르지 않게)
+function fetchSession() {
+  return sP || (sP = run('getSession').then(s => { S = s; sAt = Date.now(); return s; }).finally(() => { sP = null; }));
+}
 async function session(force) {
-  if (!S || force || Date.now() - sAt > 40 * 60e3) { S = await run('getSession'); sAt = Date.now(); }
+  const age = Date.now() - sAt;
+  if (!S || force || age > S_TTL || age < 0) return fetchSession();
+  if (age > S_SOON) fetchSession().catch(() => {}); // 만료 전에 뒤에서 미리 갱신
   return S;
 }
 async function api(url, opts = {}, retry = true) {
   const s = await session();
   const r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + s.token } });
   if (r.status === 401 && retry) { await session(true); return api(url, opts, false); }
-  if (!r.ok) throw new Error('드라이브 응답 ' + r.status);
+  if (!r.ok) throw Object.assign(new Error('드라이브 응답 ' + r.status), { status: r.status });
   return r;
 }
+const LSG = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const LSS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
 /* ---------- 목록 ---------- */
 function toItem(f) {
@@ -346,24 +390,78 @@ function toItem(f) {
   const kind = p.pb_kind === 'text' ? 'text' : (f.mimeType || '').startsWith('image/') ? 'image' : 'file';
   return { id: f.id, kind, name: f.name, mime: f.mimeType, size: +f.size || 0, ts: f.createdTime,
     dev: p.pb_dev || 'drive', text: f.description || '', trunc: p.pb_trunc === '1',
-    batch: p.pb_batch || f.id, ord: +p.pb_ord || 0, test: p.pb_test === '1', thumb: f.thumbnailLink };
+    batch: p.pb_batch || f.id, ord: +p.pb_ord || 0, test: p.pb_test === '1', thumb: f.thumbnailLink, room: p.pb_room || '' };
 }
-async function load() {
-  const s = await session();
+const FIELDS = 'id,name,mimeType,size,createdTime,modifiedTime,description,appProperties,thumbnailLink';
+let raw = [], gen = 0, loadP = null;
+const fresh = new Map(); // 이 기기에서 방금 올리거나 고친 파일: 목록 검색에 늦게 잡혀도 잠깐 사라지거나 되돌아가지 않게
+const gone = new Map();  // 이 기기에서 방금 지운 파일
+const byNew = (a, b) => a.createdTime < b.createdTime ? 1 : a.createdTime > b.createdTime ? -1 : 0;
+// 동시에 여러 번 불러도 목록 요청은 하나만
+function load() { return loadP || (loadP = load1().finally(() => { loadP = null; })); }
+async function load1() {
+  const s = await session(), g0 = gen;
   const q = encodeURIComponent(`'${s.folderId}' in parents and trashed=false`);
-  const fields = 'files(id,name,mimeType,size,createdTime,modifiedTime,description,appProperties,thumbnailLink)';
-  const j = await (await api(`${DRIVE}?q=${q}&orderBy=createdTime desc&pageSize=500&fields=${fields}`)).json();
-  const nsig = j.files.map(f => f.id + f.modifiedTime + (f.thumbnailLink ? 1 : 0)).join();
+  const j = await (await api(`${DRIVE}?q=${q}&orderBy=createdTime desc&pageSize=500&fields=files(${FIELDS})`)).json();
   online(true);
-  if (nsig !== sig) { sig = nsig; items = j.files.map(toItem).reverse(); render(); }
+  if (g0 !== gen) return false; // 요청하는 사이 이 기기에서 올리거나 지움: 낡은 목록이라 버리고 다시 받음
+  const now = Date.now(), byId = new Map(j.files.map(f => [f.id, f]));
+  gone.forEach((at, id) => { if (now - at > 30000 || !byId.has(id)) gone.delete(id); else byId.delete(id); });
+  fresh.forEach((v, id) => {
+    const sv = byId.get(id);
+    if (now - v.at > 30000 || (sv && sv.modifiedTime >= v.f.modifiedTime)) fresh.delete(id);
+    else byId.set(id, v.f);
+  });
+  const files = [...byId.values()].sort(byNew);
+  const nsig = files.map(f => f.id + f.modifiedTime + (f.thumbnailLink ? 1 : 0)).join();
+  if (nsig !== sig || !live) { sig = nsig; live = true; raw = files; rebuild(); render(); saveList(files); }
+  return true;
+}
+// raw(드라이브 파일 목록)에서 방 목록·전체 항목·지금 방 항목을 다시 만듦
+function rebuild() {
+  roomFiles = raw.filter(isRooms);
+  rooms = mergeRooms(...roomFiles.map(parseRooms), localRooms.map(x => x.r));
+  all = raw.filter(f => !isRooms(f)).map(toItem).reverse();
+  if (room && (live || roomFiles.length) && !liveRooms().some(r => r.i === room)) { room = ''; LSS('pb_room', ''); first = true; }
+  items = all.filter(i => roomOf(i) === room);
+}
+let saveT;
+const queueSave = () => { clearTimeout(saveT); saveT = setTimeout(() => saveList(raw), 300); };
+// 방금 올리거나 고친 파일을 목록을 다시 받기 전에 바로 진짜 항목으로 넣음
+function upsert(fs, noRender) {
+  fs = fs.filter(f => f && f.id);
+  if (!fs.length) return;
+  gen++;
+  const now = Date.now(), m = new Map(raw.map(f => [f.id, f]));
+  fs.forEach(f => { fresh.set(f.id, { f, at: now }); m.set(f.id, f); });
+  raw = [...m.values()].sort(byNew);
+  rebuild(); queueSave();
+  if (!noRender) render();
+}
+/* 마지막 목록을 저장해 두고 다음 실행 때 네트워크보다 먼저 보여 줌 */
+const LIST = 'pb_list', LIST_MAX = 1.5e6;
+function readList() {
+  try {
+    const id = window.pbSess && pbSess.id(), c = id && JSON.parse(localStorage.getItem(LIST));
+    return c && c.k === id && Array.isArray(c.files) ? c.files : null;
+  } catch (e) { return null; }
+}
+function saveList(files) {
+  try {
+    const id = window.pbSess && pbSess.id(), s = id && JSON.stringify({ k: id, files });
+    if (s && s.length <= LIST_MAX) localStorage.setItem(LIST, s); else localStorage.removeItem(LIST);
+  } catch (e) { try { localStorage.removeItem(LIST); } catch (e2) {} }
 }
 let timer;
 async function loop() {
   clearTimeout(timer);
-  try { await load(); } catch (e) { online(false, e); }
-  timer = setTimeout(loop, document.hidden ? 20000 : 3000);
+  let again = false; const t0 = Date.now();
+  try { again = (await load()) === false; if (!again) { getQuota(); checkRooms(); } } catch (e) { online(false, e); }
+  clearTimeout(timer);
+  // 보일 때는 시작 간격 약 1.5초(응답이 느리면 끝나고 0.3초 뒤), 숨었을 때는 15초. 요청이 겹치지는 않음
+  timer = setTimeout(loop, again ? 0 : document.hidden ? 15000 : Math.max(300, 1500 - (Date.now() - t0)));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { markSeen(); renderRooms(); loop(); } });
 window.addEventListener('focus', loop);
 
 function online(ok, e) {
@@ -371,6 +469,185 @@ function online(ok, e) {
   $('#stat').textContent = ok ? '연결됨 · ' + DEVL[DEV] : '연결 끊김 · 다시 시도 중';
   $('#err').hidden = ok;
   if (!ok) $('#err').textContent = '드라이브에 연결하지 못했어요. 인터넷을 확인해 주세요. (' + (e && e.message || e) + ')';
+}
+
+/* ---------- 채팅방 ----------
+   방 목록은 드라이브 폴더 안 작은 파일 하나(appProperties pb_kind=rooms)의 설명(description)에 JSON으로 둠.
+   목록 요청 한 번에 같이 오므로 따로 부르지 않음. 항목은 appProperties pb_room으로 방을 나눔(없으면 기본 방). */
+let room = LSG('pb_room', '') || '', rooms = [], roomFiles = [], localRooms = [], roomQ = Promise.resolve();
+const isRooms = f => (f.appProperties || {}).pb_kind === 'rooms';
+function parseRooms(f) {
+  try { const j = JSON.parse(f.description || '{}'); return Array.isArray(j.r) ? j.r.filter(x => x && typeof x.i === 'string' && x.i && typeof x.n === 'string') : []; } catch (e) { return []; }
+}
+// 같은 방(id)은 마지막으로 고친 것(t)이 이김 — 두 기기에서 동시에 고쳐도 합쳐짐
+function mergeRooms(...lists) {
+  const m = new Map();
+  lists.flat().forEach(r => { const o = m.get(r.i); if (!o || (+r.t || 0) > (+o.t || 0)) m.set(r.i, r); });
+  return [...m.values()];
+}
+const liveRooms = () => rooms.filter(r => !r.d).sort((a, b) => (+a.c || 0) - (+b.c || 0));
+const roomName = id => id ? ((rooms.find(r => r.i === id) || {}).n || '') : '기본';
+// 지워졌거나 모르는 방의 항목은 기본 방에 보여서 안 보이게 되는 일이 없게 함
+const roomOf = it => it.room && liveRooms().some(r => r.i === it.room) ? it.room : '';
+const seen0 = (() => { let v = LSG('pb_seen0', ''); if (!v) { v = new Date().toISOString(); LSS('pb_seen0', v); } return v; })();
+let seen = LSG('pb_seen', {}) || {};
+function markSeen() {
+  if (document.hidden) return;
+  const last = items.reduce((m, i) => i.ts > m ? i.ts : m, '');
+  if (last && last > (seen[room] || '')) { seen[room] = last; LSS('pb_seen', seen); }
+}
+const unread = r => { const th = seen[r] || seen0; return all.filter(i => i.dev !== DEV && i.ts > th && roomOf(i) === r).length; };
+function renderRooms() {
+  const rs = [{ i: '', n: '기본' }, ...liveRooms()];
+  $('#rlist').innerHTML = rs.map(r => {
+    const u = r.i === room ? 0 : unread(r.i);
+    return `<button class="room${r.i === room ? ' on' : ''}" data-r="${esc(r.i)}">${esc(r.n)}${u ? `<span class="ub">${u > 99 ? '99+' : u}</span>` : ''}</button>`;
+  }).join('') + `<button class="room add-r" data-rnew title="방 만들기" aria-label="방 만들기">${ic('plus', 's')}</button>`;
+}
+function switchRoom(id) {
+  if (id === room) return;
+  room = id; LSS('pb_room', id); setSel(false); first = true; rebuild(); render();
+  const on = $('#rlist .room.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+// 다른 기기에서 바뀐 것까지 합치려고 저장 직전에 방 목록 파일을 새로 읽고, 합친 뒤 씀(한 기기 안에서는 차례로)
+function saveRooms(changed) {
+  return roomQ = roomQ.catch(() => {}).then(async () => {
+    const s = await session();
+    const cur = await Promise.all(roomFiles.map(f => api(`${DRIVE}/${f.id}?fields=${FIELDS}`).then(r => r.json(), () => f)));
+    let list = mergeRooms(...cur.map(parseRooms), rooms, changed).filter(r => !r.d || Date.now() - (+r.t || 0) < 30 * 864e5);
+    const description = JSON.stringify({ v: 1, r: list.map(({ i, n, c, t, d }) => d ? { i, n, c, t, d: 1 } : { i, n, c, t }) });
+    const target = cur.slice().sort((a, b) => -byNew(a, b))[0];
+    let m;
+    if (target) m = await (await api(`${DRIVE}/${target.id}?fields=${FIELDS}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description }) })).json();
+    else {
+      const { b, body } = mp({ name: 'pb-rooms.json', parents: [s.folderId], mimeType: 'application/json', description, appProperties: { pb_kind: 'rooms' } }, 'application/json', '{}');
+      m = await (await api(`${UPLOAD}?uploadType=multipart&fields=${FIELDS}`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json();
+    }
+    upsert(cur.filter(f => !target || f.id !== target.id).concat(m), true);
+    return m;
+  });
+}
+// 화면에는 바로 반영하고 뒤에서 저장. 실패하면 되돌림
+async function editRooms(changed) {
+  const at = Date.now();
+  changed.forEach(r => localRooms.push({ r, at, saved: false }));
+  rebuild(); render();
+  try { await saveRooms(changed); changed.forEach(r => { const x = localRooms.find(y => y.r === r); if (x) x.saved = true; }); rebuild(); render(); return true; }
+  catch (e) { localRooms = localRooms.filter(x => !changed.includes(x.r)); rebuild(); render(); toast('방 정보를 저장하지 못했어요. 잠시 뒤 다시 해 주세요'); return false; }
+}
+// 두 기기가 거의 동시에 써서 내 변경이 덮였으면 한 번 더 씀. 2분 지나면 잊음
+function checkRooms() {
+  const now = Date.now(), server = mergeRooms(...roomFiles.map(parseRooms)), lost = [];
+  localRooms = localRooms.filter(x => {
+    if (!x.saved || now - x.at < 4000) return now - x.at < 120000 || !x.saved;
+    const sv = server.find(r => r.i === x.r.i);
+    if (!sv || (+sv.t || 0) < (+x.r.t || 0)) { if (!x.retried) { x.retried = true; lost.push(x.r); } }
+    return now - x.at < 120000;
+  });
+  if (lost.length) saveRooms(lost).catch(() => {});
+}
+const roomName2 = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+async function createRoom() {
+  const n = roomName2(prompt('새 방 이름'));
+  if (!n) return;
+  const t = Date.now(), r = { i: 'r' + t.toString(36) + Math.random().toString(36).slice(2, 6), n, c: t, t };
+  const p = editRooms([r]); switchRoom(r.i); await p;
+}
+async function renameRoom() {
+  const cur = rooms.find(r => r.i === room); if (!cur) return;
+  const n = roomName2(prompt('방 이름 바꾸기', cur.n));
+  if (!n || n === cur.n) return;
+  await editRooms([{ ...cur, n, t: Date.now() }]);
+}
+const patchFile = (id, meta) => api(`${DRIVE}/${id}?fields=${FIELDS}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) }).then(r => r.json());
+function roomMenu() {
+  const n = items.length, h = [`<h2>${esc(roomName(room))}</h2><div class="hint">${n ? `${n}개 · ${summary(items)}` : '아직 아무것도 없어요'}</div><div style="margin-top:10px">`];
+  if (room) h.push(`<button class="act" data-x="r-rename">${ic('file')}방 이름 바꾸기</button>`);
+  if (n) h.push(`<button class="act red" data-x="r-clear">${ic('trash')}이 방 전체 삭제</button>`);
+  if (room) h.push(`<button class="act red" data-x="r-del">${ic('x')}방 지우기</button>`);
+  h.push(`<button class="act" data-x="close">${ic('x')}닫기</button></div>`);
+  $('#actSheet').innerHTML = h.join(''); $('#actModal').classList.add('on');
+}
+function clearSheet() {
+  const n = items.length; if (!n) return;
+  $('#actSheet').innerHTML = `<h2>'${esc(roomName(room))}' 방 전체 삭제</h2><div class="hint" style="margin-top:6px">이 방의 <b>${n}개</b>(${summary(items)})를 모두 <b>구글 드라이브 휴지통</b>으로 옮겨요.<br>바로 영구 삭제되지는 않고, 30일쯤 동안은 드라이브 휴지통에서 되살릴 수 있어요. 휴지통을 비우기 전까지는 드라이브 용량에 계속 포함돼요.</div><div style="margin-top:10px"><button class="act red" data-x="r-clear-go">${ic('trash')}${n}개 휴지통으로 옮기기</button><button class="act" data-x="close">${ic('x')}닫기</button></div>`;
+  $('#actModal').classList.add('on');
+}
+function delRoomSheet() {
+  if (!room) return;
+  const n = items.length, nm = esc(roomName(room));
+  $('#actSheet').innerHTML = `<h2>'${nm}' 방을 지울까요?</h2><div class="hint" style="margin-top:6px">${n ? `이 방에 ${n}개(${summary(items)})가 있어요. 어떻게 할까요?<br>휴지통으로 보내도 30일쯤 동안은 드라이브 휴지통에서 되살릴 수 있어요.` : '이 방은 비어 있어요.'}</div><div style="margin-top:10px">`
+    + (n ? `<button class="act" data-x="r-del-move">${ic('folder')}${n}개를 기본 방으로 옮기고 방 지우기</button><button class="act red" data-x="r-del-trash">${ic('trash')}${n}개를 휴지통으로 보내고 방 지우기</button>` : `<button class="act red" data-x="r-del-move">${ic('x')}방 지우기</button>`)
+    + `<button class="act" data-x="close">${ic('x')}닫기</button></div>`;
+  $('#actModal').classList.add('on');
+}
+// 여러 개를 동시에 지움(휴지통). 진행 상황은 알림 한 줄로
+async function trashMany(list) {
+  let done = 0;
+  toast(`지우는 중 0/${list.length}`, 60000);
+  const res = await pool(list.map(it => () => trash(it).then(r => { done++; toast(`지우는 중 ${done}/${list.length}`, 60000); return r; })), 6);
+  return res.filter(r => !r.ok).length;
+}
+async function clearRoom() {
+  const list = items.slice(), bad = await trashMany(list);
+  setSel(false); render(); loop();
+  const ok = list.length - bad, msg = bad ? `${ok}개를 휴지통으로 옮겼어요 · ${bad}개 실패` : `${ok}개를 휴지통으로 옮겼어요`;
+  toast(msg);
+  const q = await getQuota(true), tr = q && +q.usageInDriveTrash;
+  if (ok && tr) toast(`${msg} · 휴지통(${gb(tr)})은 비우기 전까지 용량에 포함돼요`, 4500);
+}
+async function deleteRoom(mode) {
+  const id = room, cur = rooms.find(r => r.i === id); if (!cur) return;
+  const list = items.slice(); let bad = 0;
+  if (list.length && mode === 'trash') bad = await trashMany(list);
+  if (list.length && mode === 'move') {
+    toast(`옮기는 중 0/${list.length}`, 60000); let done = 0;
+    const res = await pool(list.map(it => () => patchFile(it.id, { appProperties: { pb_room: null } }).then(m => { done++; toast(`옮기는 중 ${done}/${list.length}`, 60000); return m; })), 6);
+    upsert(res.filter(r => r.ok).map(r => r.v), true);
+    bad = res.filter(r => !r.ok).length;
+  }
+  if (bad) { render(); loop(); return toast(`${bad}개를 처리하지 못해서 방은 그대로 뒀어요`); }
+  const ok = await editRooms([{ ...cur, d: 1, t: Date.now() }]);
+  switchRoom(''); loop();
+  if (ok) toast(`'${cur.n}' 방을 지웠어요`);
+  if (mode === 'trash') getQuota(true);
+}
+$('#rlist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('rnew' in b.dataset) return createRoom();
+  if ('r' in b.dataset) switchRoom(b.dataset.r);
+});
+$('#roomMenu').onclick = roomMenu;
+
+/* ---------- 드라이브 남은 용량 ---------- */
+const gb = n => { const u = n >= 1073741824 ? ['GB', 1073741824] : n >= 1048576 ? ['MB', 1048576] : ['KB', 1024]; return (n > 0 ? Math.max(0.1, n / u[1]) : 0).toFixed(1).replace(/\.0$/, '') + u[0]; };
+let qAt = 0, qOff = false, qP = null;
+function showQuota(q) {
+  const el = $('#quota');
+  if (!q) { el.hidden = true; return; }
+  const lim = +q.limit || 0, use = +q.usage || 0, tr = +q.usageInDriveTrash || 0;
+  el.hidden = false; el.title = tr ? `휴지통 ${gb(tr)}도 용량에 포함돼요` : '';
+  $('#quotaBar').parentNode.hidden = !lim;
+  if (!lim) { $('#quotaTx').textContent = '남은 용량 무제한'; el.classList.remove('hi'); return; }
+  const pc = Math.min(100, use / lim * 100);
+  $('#quotaTx').textContent = `남은 용량 ${gb(Math.max(0, lim - use))} / ${gb(lim)}`;
+  $('#quotaBar').style.width = pc.toFixed(1) + '%'; el.classList.toggle('hi', pc >= 90);
+}
+// 시작 때(목록 다음), 올리기·지우기 뒤, 그 밖에는 1분에 한 번까지만. 실패하면 조용히 숨김
+function getQuota(force) {
+  if (qOff) return Promise.resolve(null);
+  if (qP) return qP;
+  if (!force && Date.now() - qAt < 60e3) return Promise.resolve(null);
+  qAt = Date.now();
+  return qP = api('https://www.googleapis.com/drive/v3/about?fields=storageQuota').then(r => r.json()).then(j => {
+    const q = j && j.storageQuota || null;
+    showQuota(q); LSS('pb_quota', { k: window.pbSess && pbSess.id(), q });
+    return q;
+  }).catch(e => {
+    if (e && e.status >= 400 && e.status < 500) qOff = true;
+    showQuota(null); try { localStorage.removeItem('pb_quota'); } catch (e2) {}
+    return null;
+  }).finally(() => { qP = null; });
 }
 
 /* ---------- 묶음 ---------- */
@@ -438,6 +715,8 @@ function groupHTML(g) {
   if (imgs.length) s += gridHTML(imgs);
   if (files.length) s += `<div class="files">${files.map(f => frHTML(f)).join('')}</div>`;
   texts.forEach(t => s += textHTML(t));
+  const media = imgs.length + files.filter(f => !gdoc(f)).length;
+  if (media > 1) s += `<button class="btn sm getall" data-a="getall" title="원본 ${media}개 모두 받기">${ic('download', 's')}모두 받기</button>`;
   const me = g.dev === DEV, n = g.list.length;
   return `<div class="msg ${me ? 'me' : ''}" data-g="${esc(g.key)}" data-sel="${g.list.map(i => i.id).join(',')}">${me ? '' : `<div class="who">${esc(DEVL[g.dev] || g.dev)}</div>`}<div class="line"><div class="stack">${s}</div><div class="side">${moreBtn}${n > 1 ? `<span class="cnt">${n}개</span>` : ''}<time>${hm(g.ts)}</time></div></div></div>`;
 }
@@ -454,7 +733,8 @@ function pendHTML(p) {
 const emptyMsg = w => `<div class="empty">아직 ${w}이 없어요.</div>`;
 
 function render() {
-  pend = pend.filter(p => !(p.state === 'sent' && (items.filter(i => i.batch === p.key).length >= p.n || Date.now() - p.at > 20000)));
+  pend = pend.filter(p => !(p.state === 'sent' && (all.filter(i => i.batch === p.key).length >= p.n || Date.now() - p.at > 20000)));
+  markSeen(); renderRooms();
   const main = $('#main'), stick = first || main.scrollHeight - main.scrollTop - main.clientHeight < 120;
   const box = $('#chat'), rev = [...items].reverse();
   let h = '';
@@ -465,7 +745,7 @@ function render() {
       if (d.toDateString() !== last) { last = d.toDateString(); h += `<div class="day">${dayLabel(d)}</div>`; }
       h += groupHTML(g);
     }
-    h += pend.map(pendHTML).join('');
+    h += pend.filter(p => p.room === room).map(pendHTML).join('');
     if (!h) h = `<div class="empty">아직 아무것도 없어요.<br>아래 사진·파일 버튼으로 여러 개를 한 번에 고르고,<br>글을 써서 <b>전송</b>하면 한 묶음으로 보내져요.<br><span class="hint">지우려면 위의 <b>선택</b>을 눌러 고른 뒤 삭제</span></div>`;
   } else if (filter === 'image') {
     const l = rev.filter(i => i.kind === 'image');
@@ -480,7 +760,8 @@ function render() {
   box.innerHTML = h;
   box.querySelectorAll('img[data-id]').forEach(img => {
     const it = items.find(x => x.id === img.dataset.id);
-    const fallback = () => { img.onerror = null; blobUrl(it).then(u => img.src = u).catch(() => {}); };
+    // 저장해 둔 목록의 썸네일 주소는 만료됐을 수 있음: 원본을 받지 말고 새 목록이 오면 다시 그림
+    const fallback = () => { img.onerror = null; if (live && it) blobUrl(it).then(u => img.src = u).catch(() => {}); };
     img.onerror = fallback;
     img.onload = () => { if (stick && filter === 'all') main.scrollTop = main.scrollHeight; };
     if (!img.getAttribute('src')) fallback();
@@ -552,7 +833,7 @@ $('#selDel').onclick = async () => {
   toast('지우는 중…');
   const res = await pool(list.map(it => () => trash(it)), 5);
   const bad = res.filter(r => !r.ok).length, gone = new Set(list.filter((_, k) => res[k].ok).map(i => i.id));
-  items = items.filter(i => !gone.has(i.id)); setSel(false); render();
+  setSel(false); render(); getQuota(true);
   toast(bad ? `${bad}개는 지우지 못했어요` : `${gone.size}개를 휴지통으로 옮겼어요`); loop();
 };
 
@@ -588,10 +869,46 @@ async function dlFiles(fs) {
   }
 }
 let shareFiles = [];
-function shareSheet(fs) {
+function shareSheet(fs, bad = 0) {
   shareFiles = fs;
-  $('#shareT').textContent = `${fs.length}개 준비됐어요`;
+  $('#shareT').textContent = `${fs.length}개 준비됐어요` + (bad ? ` · ${bad}개 실패` : '');
+  $('#shareZip').hidden = fs.length < 2;
   $('#shareModal').classList.add('on');
+}
+/* ZIP(압축 없이 묶기만): 로컬 헤더 + 중앙 디렉터리 + CRC32, 파일 이름은 UTF-8(플래그 11번 비트) */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cd = [], used = new Set(), d = new Date();
+  const dt = ((d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate()) & 0xffff, tm = (d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1) & 0xffff;
+  let off = 0;
+  for (const f of files) {
+    let name = (f.name || 'file').replace(/[\/\\:*?"<>|\x00-\x1f]/g, '_');
+    if (used.has(name)) { const k = name.lastIndexOf('.'), b = k > 0 ? name.slice(0, k) : name, e = k > 0 ? name.slice(k) : ''; let n = 2; while (used.has(`${b} (${n})${e}`)) n++; name = `${b} (${n})${e}`; }
+    used.add(name);
+    const nb = enc.encode(name), data = new Uint8Array(await f.arrayBuffer()), crc = crc32(data), sz = data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    parts.push(h, nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cd.push(c, nb);
+    off += 30 + nb.length + sz;
+  }
+  const cds = cd.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cds, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, e], { type: 'application/zip' });
+}
+const ZIP_MAX = 2 * 1073741824; // 이보다 크면(ZIP64 없음) 하나씩 받기
+async function zipDownload(fs) {
+  if (fs.length > 60000 || fs.reduce((a, f) => a + f.size, 0) > ZIP_MAX) return dlFiles(fs);
+  toast('ZIP 만드는 중…', 60000);
+  const z = await makeZip(fs);
+  return dlFiles([new File([z], `폰 브릿지 ${stamp()}.zip`, { type: 'application/zip' })]);
 }
 const closeShare = () => $('#shareModal').classList.remove('on');
 $('#shareNo').onclick = closeShare;
@@ -600,13 +917,15 @@ $('#shareGo').onclick = () => {
   const fs = shareFiles; closeShare();
   navigator.share({ files: fs }).then(() => toast(`${fs.length}개 저장했어요`), e => {
     if (e && e.name === 'AbortError') return;
-    dlFiles(fs).then(() => toast(`${fs.length}개 저장했어요`));
+    (fs.length > 1 ? zipDownload(fs) : dlFiles(fs)).then(() => toast(`${fs.length}개 저장했어요`));
   });
 };
+$('#shareZip').onclick = () => { const fs = shareFiles; closeShare(); zipDownload(fs).then(() => toast(`${fs.length}개를 ZIP 하나로 받았어요`), () => toast('ZIP을 만들지 못했어요')); };
 async function saveItems(list) {
   const skip = list.filter(gdoc); list = list.filter(i => i.kind !== 'text' && !gdoc(i));
   if (skip.length) { toast('이 파일은 드라이브에서만 열 수 있어요'); if (!list.length) return; await sleep(1500); }
   if (!list.length) return;
+  if (list.length > 1) return saveMany(list);
   const total = list.reduce((a, i) => a + (i.size || 1), 0); let base = 0, bad = 0, last = -1;
   const fs = [], direct = !(IOS && navigator.canShare);
   for (const [k, it] of list.entries()) {
@@ -623,13 +942,34 @@ async function saveItems(list) {
   }
   toast(bad ? `${fs.length}개 저장 · ${bad}개는 받지 못했어요` : `${fs.length}개 저장했어요`);
 }
+// 여러 개: 원본을 동시에(5개씩) 받고, 폰에서는 공유 시트(사진 앱에 저장), 아니면 ZIP 하나로
+async function saveMany(list) {
+  const total = list.reduce((a, i) => a + (i.size || 1), 0), got = {};
+  let done = 0, last = '';
+  const show = () => {
+    const pc = Math.round(Object.values(got).reduce((a, b) => a + b, 0) / total * 100), m = `받는 중 ${done}/${list.length} · ${pc}%`;
+    if (m !== last) { last = m; toast(m, 60000); }
+  };
+  show();
+  const res = await pool(list.map((it, k) => () => fetchFile(it, p => { got[k] = p * (it.size || 1); show(); }).then(f => { got[k] = it.size || 1; done++; show(); return f; })), 5);
+  const fs = res.filter(r => r.ok).map(r => r.v), bad = res.length - fs.length;
+  if (!fs.length) return toast('받지 못했어요. 잠시 뒤 다시 해 주세요');
+  const tail = bad ? ` · ${bad}개 실패` : '';
+  let share = false;
+  if (DEV === 'phone' || IOS) try { share = !!(navigator.canShare && navigator.canShare({ files: fs })); } catch (e) {}
+  if (share) return shareSheet(fs, bad);
+  try {
+    if (fs.length === 1) await dlFiles(fs); else await zipDownload(fs);
+    toast(fs.length === 1 ? `1개 저장했어요${tail}` : `${fs.length}개를 ZIP 하나로 받았어요${tail}`);
+  } catch (e) { toast('저장하지 못했어요'); }
+}
 
 /* ---------- 사진 보기 ---------- */
 let vList = [], vIdx = 0;
 function openViewer(list, idx) { vList = list; vIdx = idx; showV(); $('#viewer').classList.add('on'); }
 function showV() {
   const it = vList[vIdx], img = $('#vImg');
-  img.onerror = () => { img.onerror = null; blobUrl(it).then(u => img.src = u).catch(() => {}); };
+  img.onerror = () => { img.onerror = null; if (it) blobUrl(it).then(u => img.src = u).catch(() => {}); };
   img.src = thumbAt(it, 2000) || blobs[it.id] || '';
   if (!img.getAttribute('src')) img.onerror();
   $('#vCount').textContent = vList.length > 1 ? `${vIdx + 1} / ${vList.length}` : it.name;
@@ -643,7 +983,7 @@ $('#vDel').onclick = async () => {
   const it = vList[vIdx]; if (!it || !confirm(`"${it.name}"을(를) 지울까요?\n드라이브 휴지통으로 옮겨져서 30일 동안은 되살릴 수 있어요.`)) return;
   try {
     await trash(it);
-    items = items.filter(i => i.id !== it.id); vList.splice(vIdx, 1);
+    vList.splice(vIdx, 1); getQuota(true);
     if (!vList.length) closeV(); else { vIdx = Math.min(vIdx, vList.length - 1); showV(); }
     render(); toast('휴지통으로 옮겼어요'); loop();
   } catch (e) { toast('삭제 실패: ' + e.message); }
@@ -667,7 +1007,7 @@ function openActs(g) {
   if (texts.length) h += `<button class="act" data-x="copy">${ic('copy')}글 복사</button>`;
   if (link) h += `<a class="act" href="${esc(link.text.trim())}" target="_blank" rel="noopener">${ic('ext')}링크 열기</a>`;
   if (media.length === 1) h += `<button class="act" data-x="saveall">${ic('download')}저장</button>`;
-  if (media.length > 1) h += `<button class="act" data-x="saveall">${ic('download')}${media.length}개 모두 저장</button>`;
+  if (media.length > 1) h += `<button class="act" data-x="saveall">${ic('download')}${media.length}개 모두 받기</button>`;
   if (S) h += `<a class="act" href="${esc(S.folderUrl)}" target="_blank" rel="noopener">${ic('folder')}드라이브 폴더 열기</a>`;
   h += `<button class="act red" data-x="del">${ic('trash')}${g.list.length > 1 ? `묶음 전체(${g.list.length}개) ` : ''}삭제</button><button class="act" data-x="close">${ic('x')}닫기</button></div>`;
   $('#actSheet').innerHTML = h; $('#actModal').classList.add('on');
@@ -677,15 +1017,23 @@ $('#actModal').addEventListener('click', async e => {
   if (e.target.id === 'actModal') return closeActs();
   const b = e.target.closest('[data-x], a.act'); if (!b) return;
   const g = curG, x = b.dataset.x; closeActs();
+  if (x === 'r-rename') return renameRoom();
+  if (x === 'r-clear') return clearSheet();
+  if (x === 'r-clear-go') return clearRoom();
+  if (x === 'r-del') return delRoomSheet();
+  if (x === 'r-del-move') return deleteRoom('move');
+  if (x === 'r-del-trash') return deleteRoom('trash');
+  if (!g) return;
   if (x === 'copy') copyTexts(g.list);
   if (x === 'saveall') saveItems(g.list.filter(i => i.kind !== 'text'));
   if (x === 'del') {
     if (!confirm(`${summary(g.list)}을(를) 지울까요?\n드라이브 휴지통으로 옮겨져서 30일 동안은 되살릴 수 있어요.`)) return;
-    try { await Promise.all(g.list.map(trash)); items = items.filter(i => i.batch !== g.key); render(); toast('휴지통으로 옮겼어요'); loop(); }
+    try { await Promise.all(g.list.map(trash)); render(); toast('휴지통으로 옮겼어요'); loop(); getQuota(true); }
     catch (err) { toast('삭제 실패: ' + err.message); loop(); }
   }
 });
-const trash = it => api(`${DRIVE}/${it.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+const trash = it => api(`${DRIVE}/${it.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) })
+  .then(r => { gen++; fresh.delete(it.id); gone.set(it.id, Date.now()); raw = raw.filter(f => f.id !== it.id); rebuild(); queueSave(); return r; });
 
 $('#chat').addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
@@ -698,6 +1046,7 @@ $('#chat').addEventListener('click', e => {
     openViewer(list, Math.max(0, list.findIndex(i => i.id === id)));
   }
   if (a === 'dl') { const it = items.find(i => i.id === el.dataset.id); if (it) saveItems([it]); }
+  if (a === 'getall') { const g = groupOf(el.closest('[data-g]').dataset.g); if (g) saveItems(g.list.filter(i => i.kind !== 'text')); }
   if (a === 'copyall') copyTexts(items);
   if (a === 'more') { const g = groupOf(el.closest('[data-g]').dataset.g); if (g) openActs(g); }
 });
@@ -728,32 +1077,42 @@ async function upText(t, props) {
   const meta = { name: (isLink(t) ? '링크 ' : '메모 ') + stamp() + '.txt', parents: [s.folderId], mimeType: 'text/plain',
     description: t.slice(0, DESC_MAX), appProperties: Object.assign({}, props, { pb_kind: 'text' }, t.length > DESC_MAX ? { pb_trunc: '1' } : {}) };
   const { b, body } = mp(meta, 'text/plain; charset=UTF-8', t);
-  await api(`${UPLOAD}?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  return (await api(`${UPLOAD}?uploadType=multipart&fields=${FIELDS}`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json();
 }
+const jparse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
 function xhrSend(method, url, headers, body, onp) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest(); x.open(method, url);
     Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.upload.onprogress = e => e.lengthComputable && onp(e.loaded / e.total);
-    x.onload = () => x.status < 300 ? res() : rej(new Error('응답 ' + x.status));
+    x.onload = () => x.status < 300 ? res(x.responseText) : rej(Object.assign(new Error('응답 ' + x.status), { status: x.status }));
     x.onerror = () => rej(new Error('네트워크 오류'));
     x.send(body);
   });
 }
+// 토큰이 만료(401)됐으면 세션을 한 번 새로 받아 다시 보냄
+async function xhrAuth(method, url, headers, body, onp, retry = true) {
+  const s = await session();
+  try { return await xhrSend(method, url, Object.assign({}, headers, { Authorization: 'Bearer ' + s.token }), body, onp); }
+  catch (e) { if (e.status === 401 && retry) { await session(true); return xhrAuth(method, url, headers, body, onp, false); } throw e; }
+}
+const SMALL = 5 * 1048576; // 이보다 작으면 요청 한 번(multipart)으로 올림
 async function upFile(file, name, props, onp) {
   const s = await session();
   const type = file.type || 'application/octet-stream';
   const meta = { name, parents: [s.folderId], appProperties: props };
-  let loc = null;
-  try {
-    const init = await api(`${UPLOAD}?uploadType=resumable&fields=id`, { method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type },
-      body: JSON.stringify(meta) });
-    loc = init.headers.get('Location');
-  } catch (e) { loc = null; }
-  if (loc) return xhrSend('PUT', loc, { 'Content-Type': type }, file, onp);
+  if (file.size >= SMALL) {
+    let loc = null;
+    try {
+      const init = await api(`${UPLOAD}?uploadType=resumable&fields=${FIELDS}`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type },
+        body: JSON.stringify(meta) });
+      loc = init.headers.get('Location');
+    } catch (e) { loc = null; }
+    if (loc) return jparse(await xhrSend('PUT', loc, { 'Content-Type': type }, file, onp));
+  }
   const { b, body } = mp(meta, type, file);
-  return xhrSend('POST', `${UPLOAD}?uploadType=multipart&fields=id`, { Authorization: 'Bearer ' + s.token, 'Content-Type': 'multipart/related; boundary=' + b }, body, onp);
+  return jparse(await xhrAuth('POST', `${UPLOAD}?uploadType=multipart&fields=${FIELDS}`, { 'Content-Type': 'multipart/related; boundary=' + b }, body, onp));
 }
 async function pool(jobs, n) {
   const out = []; let i = 0;
@@ -765,23 +1124,36 @@ async function pool(jobs, n) {
 async function sendBatch(text, files, extra = {}) {
   const key = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const names = files.map((f, i) => nameOf(f, i, files.length));
-  const p = { key, text, at: Date.now(), state: 'up', pct: 0, n: files.length + (text ? 1 : 0),
+  const fastNow = fast;
+  const p = { key, text, at: Date.now(), state: 'up', pct: 0, n: files.length + (text ? 1 : 0), room,
     files: files.map((f, i) => ({ name: names[i], type: f.type, url: (f.type || '').startsWith('image/') ? URL.createObjectURL(f) : '' })) };
   const total = files.reduce((a, f) => a + f.size, 0) + (text ? 1 : 0) || 1, got = {};
   const tick = (k, v) => { got[k] = v; p.pct = Object.values(got).reduce((a, b) => a + b, 0) / total;
     const el = document.getElementById('pend-' + key); if (el) { el.querySelector('.prog i').style.width = (p.pct * 100) + '%'; el.querySelector('.pst').textContent = Math.round(p.pct * 100) + '%'; } };
   pend.push(p); if (filter === 'all') { render(); $('#main').scrollTop = 1e9; }
-  const base = Object.assign({ pb_dev: DEV, pb_batch: key }, extra);
+  const base = Object.assign({ pb_dev: DEV, pb_batch: key }, room ? { pb_room: room } : {}, extra);
   const jobs = [];
-  if (text) jobs.push(() => upText(text, Object.assign({}, base, { pb_ord: '0' })).then(() => tick('t', 1)));
-  files.forEach((f, i) => jobs.push(() => upFile(f, names[i], Object.assign({}, base, { pb_ord: String(i + 1) }), fr => tick(i, fr * f.size)).then(() => tick(i, f.size))));
-  const res = await pool(jobs, 3);
+  if (text) jobs.push(() => upText(text, Object.assign({}, base, { pb_ord: '0' })).then(m => { tick('t', 1); return m; }));
+  files.forEach((f0, i) => jobs.push(async () => {
+    const f = fastNow ? await shrinkQ(f0) : f0;
+    const nm = f === f0 ? names[i] : names[i].replace(/\.[^.]+$/, '') + '.jpg';
+    const m = await upFile(f, nm, Object.assign({}, base, { pb_ord: String(i + 1) }), fr => tick(i, fr * f0.size));
+    tick(i, f0.size);
+    if (m && m.id) { // 올린 파일을 그대로 써서 썸네일·저장 때 다시 내려받지 않게
+      if (p.files[i].url) blobs[m.id] = p.files[i].url;
+      if (f.size <= 40 * 1048576) fcache[m.id] = new File([f], m.name || nm, { type: m.mimeType || f.type || 'application/octet-stream' });
+    }
+    return m;
+  }));
+  const res = await pool(jobs, 5);
   const fails = res.filter(r => !r.ok);
   if (fails.length) {
     p.state = 'fail'; render(); toast(`${fails.length}개를 보내지 못했어요 (${fails[0].e.message})`);
     setTimeout(() => { pend = pend.filter(x => x !== p); render(); }, 6000);
   } else { p.state = 'sent'; }
-  await loop();
+  upsert(res.filter(r => r.ok && r.v && r.v.id).map(r => r.v));
+  render();
+  loop(); getQuota(true); // 목록·용량은 뒤에서 새로 받음(기다리지 않음)
   return { key, fails };
 }
 async function send() {
@@ -791,6 +1163,39 @@ async function send() {
   await sendBatch(text, files);
 }
 
+/* ---------- 빠르게(사진 용량 줄이기): 긴 변 2048px, JPEG 0.85. GIF·HEIC·동영상·못 여는 사진은 그대로 ---------- */
+let fast = !!LSG('pb_fast', false);
+const SHRINKABLE = /^image\/(jpeg|png|webp)$/i;
+async function shrink(f) {
+  if (!SHRINKABLE.test(f.type || '')) return f;
+  let bmp = null;
+  try {
+    if (window.createImageBitmap) bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(f));
+    else bmp = await new Promise((res, rej) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('decode')); }; i.src = u; });
+    const w = bmp.width, h = bmp.height, k = Math.min(1, 2048 / Math.max(w, h));
+    if (!w || !h || (k === 1 && f.size < 1.5 * 1048576)) return f; // 이미 작음
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    c.width = c.height = 0;
+    if (!b || b.size >= f.size) return f;
+    return new File([b], (f.name || 'image').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: f.lastModified });
+  } catch (e) { return f; } finally { if (bmp && bmp.close) bmp.close(); }
+}
+// 사진을 한꺼번에 열면 폰 메모리가 모자랄 수 있어 2장씩만 줄임(올리기는 그동안 계속)
+let shrinkRun = 0; const shrinkWait = [];
+async function shrinkQ(f) {
+  if (shrinkRun >= 2) await new Promise(r => shrinkWait.push(r));
+  shrinkRun++;
+  try { return await shrink(f); } finally { shrinkRun--; const n = shrinkWait.shift(); if (n) n(); }
+}
+function drawQ() {
+  const show = tray.some(f => SHRINKABLE.test(f.type || ''));
+  $('#qsw').hidden = !show;
+  $('#qsw').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.q === '1') === fast));
+}
+$('#qsw').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (!b) return; fast = b.dataset.q === '1'; LSS('pb_fast', fast); drawQ(); });
+
 /* ---------- 보낼 목록(트레이) ---------- */
 const urls = new WeakMap();
 const thumbOf = f => { if (!urls.has(f)) urls.set(f, URL.createObjectURL(f)); return urls.get(f); };
@@ -799,7 +1204,7 @@ function drawTray() {
   const t = $('#tray'); t.hidden = !tray.length;
   t.innerHTML = tray.map((f, i) => `<div class="tr">${(f.type || '').startsWith('image/') ? `<img src="${thumbOf(f)}" alt="">` : `<span>${extOf({ mime: f.type, name: f.name })}${esc(f.name)}</span>`}<button data-i="${i}" title="빼기" aria-label="빼기">${ic('x')}</button></div>`).join('')
     + (tray.length ? `<span class="trn">${tray.length}개를 한 번에 보내요</span>` : '');
-  upd();
+  drawQ(); upd();
 }
 $('#tray').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { tray.splice(+b.dataset.i, 1); drawTray(); } });
 function upd() { const n = tray.length; $('#send').disabled = !n && !$('#txt').value.trim(); $('#send').textContent = n ? `전송 ${n}` : '전송'; }
@@ -834,7 +1239,7 @@ function copy(t, msg = '복사했어요') {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fb); else fb();
   function fb() { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.append(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { prompt('복사해서 쓰세요', t); } a.remove(); }
 }
-let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
+let tt; function toast(m, ms = 2400) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
 function decorateInstall() {
   const b = document.getElementById('installBtn');
   if (b && !b.querySelector('svg')) { b.innerHTML = ic('install'); b.setAttribute('aria-label', '앱 설치'); }
@@ -847,11 +1252,25 @@ decorateInstall();
   const m = document.getElementById('keyMsg'); if (m) m.textContent = m.textContent.replace(/\p{Extended_Pictographic}\uFE0F?\s*버튼/u, 'QR 버튼');
 })();
 
+// QR 라이브러리는 처음 QR이 필요할 때만 불러옴(시작을 막지 않게)
+const QR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+let qrP = null;
+function loadQR() {
+  if (window.QRCode) return Promise.resolve();
+  return qrP || (qrP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = QR_SRC; sc.async = true;
+    sc.onload = res; sc.onerror = () => { qrP = null; sc.remove(); rej(new Error('qr')); };
+    document.head.append(sc);
+  }));
+}
 $('#connectBtn').onclick = async () => {
+  const qp = loadQR().catch(() => {});
   const s = await session();
   $('#appUrl').textContent = s.appUrl; $('#qr').innerHTML = '';
-  if (window.QRCode) new QRCode($('#qr'), { text: s.appUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
   $('#connectModal').classList.add('on');
+  await qp;
+  if (window.QRCode && $('#appUrl').textContent === s.appUrl && !$('#qr').hasChildNodes())
+    new QRCode($('#qr'), { text: s.appUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
 };
 $('#closeConnect').onclick = () => $('#connectModal').classList.remove('on');
 $('#connectModal').onclick = e => { if (e.target.id === 'connectModal') $('#connectModal').classList.remove('on'); };
@@ -870,7 +1289,7 @@ async function selftest(mode) {
   try {
     await load();
     if (mode === 'clean') {
-      const t = items.filter(i => i.test);
+      const t = all.filter(i => i.test);
       await Promise.all(t.map(trash)); log(`정리: 시험 데이터 ${t.length}개를 휴지통으로 옮겼어요`); sig = null; await loop(); return;
     }
     const files = [...await Promise.all([1, 2, 3].map(makePng)), new File(['폰 브릿지 시험 파일입니다.'], '시험 파일.txt', { type: 'text/plain' })];
@@ -878,6 +1297,7 @@ async function selftest(mode) {
     const t0 = Date.now();
     const r = await sendBatch(`자가시험 ${DEVL[DEV]} → https://www.google.com`, files, { pb_test: '1' });
     log(r.fails.length ? `실패 · 업로드 ${r.fails.length}개: ${r.fails[0].e.message}` : `통과 · 5개 업로드 완료 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+    const g0 = groupOf(r.key); log(g0 && g0.list.length === 5 ? '통과 · 보내자마자 진짜 항목으로 바뀜' : `실패 · 보낸 직후 항목 ${g0 ? g0.list.length : 0}/5`);
     let g;
     for (let k = 0; k < 10; k++) { g = groupOf(r.key); if (g && g.list.length === 5) break; await sleep(1500); await load(); }
     log(g && g.list.length === 5 ? `통과 · 목록에 한 묶음으로 보임: ${summary(g.list)}` : `실패 · 묶음이 목록에 다 안 보임 (${g ? g.list.length : 0}/5)`);
@@ -887,11 +1307,24 @@ async function selftest(mode) {
       const tx = g.list.find(i => i.kind === 'text'); log(tx && tx.text.includes('자가시험') ? '통과 · 글 내용 정상' : '실패 · 글 내용 이상');
       const fl = g.list.find(i => i.kind === 'file'); try { const s = await (await api(`${DRIVE}/${fl.id}?alt=media`)).text(); log(s.includes('시험 파일') ? '통과 · 파일 내용 정상' : '실패 · 파일 내용 이상'); } catch (e) { log('실패 · 파일 받기: ' + e.message); }
       try { const f = await fetchFile(fl); log(f.name === fl.name && (await f.text()).includes('시험 파일') ? '통과 · 앱 안에서 파일 받기 됨' : '실패 · 앱 안에서 받은 파일 이상'); } catch (e) { log('실패 · 앱 안에서 파일 받기: ' + e.message); }
+      try {
+        const media = g.list.filter(i => i.kind !== 'text'), fs = await Promise.all(media.map(i => fetchFile(i)));
+        const z = new Uint8Array(await (await makeZip(fs)).arrayBuffer()), dv = new DataView(z.buffer), eo = z.length - 22;
+        log(dv.getUint32(0, true) === 0x04034b50 && dv.getUint32(eo, true) === 0x06054b50 && dv.getUint16(eo + 10, true) === media.length ? `통과 · ZIP 묶기 (${media.length}개, ${size(z.length)})` : '실패 · ZIP 모양 이상');
+      } catch (e) { log('실패 · ZIP 묶기: ' + e.message); }
     }
     log('끝 · 지우려면 주소 끝에 ?selftest=clean');
   } catch (e) { log('실패 · 오류: ' + (e && e.message || e)); }
 }
 
+(() => { // 시작: 저장된 세션·목록이 있으면 네트워크를 기다리지 않고 바로 씀
+  const c = window.pbSess && pbSess.read(), age = c ? Date.now() - c.at : -1;
+  if (c && age >= 0 && age < S_TTL) { S = c.data; sAt = c.at; }
+  const l = readList();
+  if (l) { raw = l; rebuild(); render(); } else renderRooms();
+  const q = LSG('pb_quota', null);
+  if (q && q.q && window.pbSess && q.k === pbSess.id()) showQuota(q.q);
+})();
 session().then(s => {
   const f = $('#folderBtn'); f.href = s.folderUrl; f.hidden = false; loop();
   if (google.script.url) google.script.url.getLocation(l => { const t = l && l.parameter && l.parameter.selftest; if (t) selftest(t); });
