@@ -620,7 +620,7 @@ $('#rlist').addEventListener('click', e => {
 $('#roomMenu').onclick = roomMenu;
 
 /* ---------- 드라이브 남은 용량 ---------- */
-const gb = n => { const u = n >= 1073741824 ? ['GB', 1073741824] : n >= 1048576 ? ['MB', 1048576] : ['KB', 1024]; return (n > 0 ? Math.max(0.1, n / u[1]) : 0).toFixed(1).replace(/\.0$/, '') + u[0]; };
+const gb = n => { const u = n >= 1099511627776 ? ['TB', 1099511627776] : n >= 1073741824 ? ['GB', 1073741824] : n >= 1048576 ? ['MB', 1048576] : ['KB', 1024]; return (n > 0 ? Math.max(0.1, n / u[1]) : 0).toFixed(1).replace(/\.0$/, '') + u[0]; };
 let qAt = 0, qOff = false, qP = null;
 function showQuota(q) {
   const el = $('#quota');
